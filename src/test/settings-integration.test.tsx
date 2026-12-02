@@ -118,9 +118,12 @@ describe("Settings End-to-End UI, Persistence & Consumer Integration", () => {
       s: Record<string, unknown>,
     ) => { section?: string | undefined };
 
-    expect(validate({ section: "navigation" })).toEqual({ section: "daily" });
+    expect(validate({ section: "navigation" })).toEqual({
+      section: "workspace",
+    });
+    expect(validate({ section: "daily" })).toEqual({ section: "workspace" });
     expect(validate({ section: "privacy" })).toEqual({ section: "system" });
-    expect(validate({ section: "daily" })).toEqual({ section: "daily" });
+    expect(validate({ section: "security" })).toEqual({ section: "security" });
     expect(validate({ section: "unknown" })).toEqual({ section: undefined });
   });
 
@@ -140,46 +143,49 @@ describe("Settings End-to-End UI, Persistence & Consumer Integration", () => {
       screen.getByRole("heading", { name: "Profile & Identity" }),
     ).toBeInTheDocument();
 
-    // 2. Appearance (no decorative cards)
+    // 2. Security & Access
+    fireEvent.click(within(nav).getByText("Security & Access"));
+    expect(
+      screen.getByRole("heading", { name: "Security & Access" }),
+    ).toBeInTheDocument();
+
+    // 3. Appearance (no decorative cards)
     fireEvent.click(within(nav).getByText("Appearance"));
     expect(
       screen.getByRole("heading", { name: "Appearance" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Adaptive Glass")).not.toBeInTheDocument();
 
-    // 3. Workspace Preferences (no operational priority/goals CRUD)
-    fireEvent.click(within(nav).getByText("Workspace Preferences"));
+    // 4. Workspace & Daily (compact operating defaults + deliberate Direction & Identity rows)
+    fireEvent.click(within(nav).getByText("Workspace & Daily"));
     expect(
-      screen.getByRole("heading", { name: "Workspace Preferences" }),
+      screen.getByRole("heading", { name: "Workspace & Daily Preferences" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Time Zone")).toBeInTheDocument();
+    expect(screen.getByText("Direction & Identity")).toBeInTheDocument();
     expect(
       screen.queryByText("Three Permanent Priorities"),
     ).not.toBeInTheDocument();
 
-    // 4. Daily Preferences
-    fireEvent.click(within(nav).getByText("Daily Preferences"));
-    expect(
-      screen.getByRole("heading", { name: "Daily Preferences" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Time Zone")).toBeInTheDocument();
-    expect(screen.getByText("Week Start Day")).toBeInTheDocument();
-
-    // 5. Notifications (honest empty state, zero fake toggles/cards)
+    // 5. Notifications (honest support status, zero fake toggles)
     fireEvent.click(within(nav).getByText("Notifications"));
-    expect(
-      screen.getByText("Push and audio reminders are not active yet"),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Push & audio reminders/i)).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.queryByText("Timer Completion")).not.toBeInTheDocument();
 
-    // 6. Data & Storage
+    // 6. Data & Storage (primary actions + expandable Storage details)
     fireEvent.click(within(nav).getByText("Data & Storage"));
     expect(
       screen.getByRole("heading", { name: "Data & Storage" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Export Backup/i }),
+      screen.getByRole("button", { name: /Create backup/i }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("storage-details-panel"),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Storage details/i }));
+    expect(screen.getByTestId("storage-details-panel")).toBeInTheDocument();
 
     // 7. System & Privacy (accurate disclosures, no service-worker fiction)
     fireEvent.click(within(nav).getByText("System & Privacy"));
@@ -190,7 +196,7 @@ describe("Settings End-to-End UI, Persistence & Consumer Integration", () => {
 
     // Mobile section active renders mobile Back button
     expect(
-      screen.getByRole("button", { name: /All Settings Categories/i }),
+      screen.getByRole("button", { name: /All Settings/i }),
     ).toBeInTheDocument();
   });
 
@@ -216,28 +222,24 @@ describe("Settings End-to-End UI, Persistence & Consumer Integration", () => {
     // Switch Appearance to light theme and confirm html class toggle
     const nav = screen.getByRole("navigation", { name: "Settings Categories" });
     fireEvent.click(within(nav).getByText("Appearance"));
-    fireEvent.click(screen.getByRole("radio", { name: /White Theme/i }));
+    fireEvent.click(screen.getByRole("radio", { name: /White \(Light\)/i }));
     expect(document.documentElement.classList.contains("dark")).toBe(false);
 
-    // Update Workspace Preferences (reject empty North Star, then save valid vision)
-    fireEvent.click(within(nav).getByText("Workspace Preferences"));
-    const northStarInput = screen.getByLabelText("North Star (Concise Vision)");
+    // Update Workspace & Daily Preferences + single-field Direction editor
+    fireEvent.click(within(nav).getByText("Workspace & Daily"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit North Star" }));
+    const northStarInput = screen.getByLabelText("North Star");
     fireEvent.change(northStarInput, { target: { value: "  " } });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Save Workspace Preferences" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByRole("alert")).toHaveTextContent(
       /North Star concise vision cannot be empty/i,
     );
     fireEvent.change(northStarInput, {
       target: { value: "Ship resilient systems." },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Save Workspace Preferences" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    // Update Daily Preferences (reject out-of-range hour, then save valid values)
-    fireEvent.click(within(nav).getByText("Daily Preferences"));
     const collegeHoursInput = screen.getByLabelText("College Day");
     fireEvent.change(collegeHoursInput, { target: { value: "25" } });
     fireEvent.submit(collegeHoursInput.closest("form")!);
@@ -245,13 +247,13 @@ describe("Settings End-to-End UI, Persistence & Consumer Integration", () => {
 
     fireEvent.change(collegeHoursInput, { target: { value: "5.5" } });
     fireEvent.click(screen.getByRole("radio", { name: "Sunday" }));
-    fireEvent.change(screen.getByLabelText("Personal Operating Constraints"), {
+    fireEvent.change(screen.getByLabelText("Planning Constraint"), {
       target: { value: "Deep work only before 12:00." },
     });
-    fireEvent.click(screen.getByLabelText(/Show Execution Timer/i));
     fireEvent.click(
-      screen.getByRole("button", { name: "Save Daily Preferences" }),
+      screen.getByRole("switch", { name: /Show Execution Timer/i }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
 
     // Unmount and remount fresh OSProvider to verify true localStorage reload persistence
     unmount();
@@ -338,12 +340,10 @@ describe("Settings End-to-End UI, Persistence & Consumer Integration", () => {
     });
     fireEvent.change(fileInput, { target: { files: [goodFile] } });
 
-    expect(
-      await screen.findByText("Confirm Backup Restore?"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Restore backup?")).toBeInTheDocument();
     expect(screen.getByText("Restored Founder")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Confirm Restore" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm restore" }));
     expect(localStorage.getItem(PRIMARY_STORAGE_KEY)).toContain(
       "Restored Founder",
     );
@@ -353,10 +353,8 @@ describe("Settings End-to-End UI, Persistence & Consumer Integration", () => {
     ).toContain("define_question");
 
     // Execute factory reset via confirmation modal -> verifies schemaVersion 5 and clears P3 storage & active inquiries
-    fireEvent.click(screen.getByRole("button", { name: /Reset Data/i }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Yes, Reset Everything" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Reset data/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset everything" }));
     const storedAfterReset = JSON.parse(
       localStorage.getItem(PRIMARY_STORAGE_KEY) || "{}",
     ) as { schemaVersion?: number; userName?: string };

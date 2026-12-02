@@ -1,110 +1,110 @@
-import { useEffect, useState } from "react";
-import { Cpu, Database, Lock, Server, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useAuthSync } from "@/lib/os/cloud";
 import { APP_VERSION, collectStorageDiagnostics } from "@/lib/os/settings";
 import { useOS } from "@/lib/os/store";
 import { SettingsSectionHeader } from "./SettingsSectionHeader";
 
 export function SystemPrivacySettings() {
-  const { state } = useOS();
-  const [hydrated, setHydrated] = useState(false);
+  const { state, storageEngine, partition } = useOS();
+  const { isConfigured, cloudConfigStatus, aalLevel, user } = useAuthSync();
+  const [diagOpen, setDiagOpen] = useState(false);
 
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
-
-  const rawDiagnostics = collectStorageDiagnostics(state);
-  const diagnostics = hydrated
-    ? rawDiagnostics
-    : {
-        ...rawDiagnostics,
-        primaryKb: 0,
-        p3Kb: 0,
-        totalKb: 0,
-        p3KnowledgeUnitsCount: 0,
-      };
-
-  const stats = [
-    {
-      label: "Application",
-      value: "Yash OS",
-      sub: "Local-first build",
-      icon: Cpu,
-    },
-    {
-      label: "App Version",
-      value: `v${APP_VERSION}`,
-      sub: "package.json manifest",
-      icon: Server,
-    },
-    {
-      label: "Schema Version",
-      value: `v${diagnostics.schemaVersion}`,
-      sub: "Automatic state migration",
-      icon: Database,
-    },
-    {
-      label: "Storage Used",
-      value: `~${diagnostics.totalKb} KB`,
-      sub: "Primary + P3 stores",
-      icon: Lock,
-    },
-  ];
+  const diagnostics = collectStorageDiagnostics(state);
 
   return (
-    <div className="space-y-6">
+    <div>
       <SettingsSectionHeader
         title="System & Privacy"
-        description="Runtime diagnostics, active schema versioning, and honest client-side privacy boundaries."
-        icon={ShieldCheck}
+        description="Application info and privacy guarantees."
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {stats.map(({ label, value, sub, icon: Icon }) => (
-          <div
-            key={label}
-            className="rounded-2xl border border-glass-border bg-secondary/25 p-4"
-          >
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Icon className="h-4 w-4" />
-            </div>
-            <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {label}
-            </div>
-            <div className="mt-1 text-base font-bold text-foreground sm:text-lg">
-              {value}
-            </div>
-            <div className="mt-0.5 text-[11px] text-muted-foreground">
-              {sub}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="space-y-3 rounded-2xl border border-glass-border bg-secondary/20 p-5 text-xs text-muted-foreground leading-relaxed">
-        <div className="font-semibold text-foreground">
-          Client-Side Data & Security Boundaries
+      <div className="divide-y divide-glass-border/50 text-xs">
+        <div className="flex items-center justify-between gap-4 pb-4">
+          <span className="text-sm font-medium text-foreground">
+            Yash OS version
+          </span>
+          <span className="text-muted-foreground">v{APP_VERSION}</span>
         </div>
-        <p>
-          <strong className="text-foreground">Local-Only Storage:</strong>{" "}
-          Application state stays on your device in browser{" "}
-          <code className="rounded bg-secondary/60 px-1 py-0.5 font-mono text-[11px] text-foreground">
-            localStorage
-          </code>{" "}
-          ({diagnostics.primaryStorageKey} and {diagnostics.p3StorageKey}).
-          There is no remote database, telemetry tracking, or cloud sync
-          running.
-        </p>
-        <p>
-          <strong className="text-foreground">Browser Storage Caveat:</strong>{" "}
-          Browser <code className="font-mono text-[11px]">localStorage</code> is
-          unencrypted on disk and scoped per browser profile (~5 MB quota).
-          Download JSON backups in Data & Storage before clearing site data.
-        </p>
-        <p>
-          <strong className="text-foreground">Financial Isolation:</strong>{" "}
-          Priority 2 financial balances and trading PnL remain excluded from
-          Settings diagnostics and Global Knowledge graph projections.
-        </p>
+
+        <div className="space-y-1.5 py-4">
+          <div className="text-sm font-medium text-foreground">
+            Storage &amp; synchronization
+          </div>
+          {isConfigured ? (
+            <p className="leading-relaxed text-muted-foreground">
+              Workspace records stay scoped in partitioned browser storage and
+              synchronize with{" "}
+              <span className="text-foreground">
+                {cloudConfigStatus.endpointHost}
+              </span>{" "}
+              only after password and authenticator verification (
+              {user ? (aalLevel ?? "aal1").toUpperCase() : "signed out"}).
+            </p>
+          ) : (
+            <p className="leading-relaxed text-muted-foreground">
+              Running in local-only fallback mode without remote
+              synchronization.
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1.5 py-4">
+          <div className="text-sm font-medium text-foreground">
+            Privacy guarantees
+          </div>
+          <p className="leading-relaxed text-muted-foreground">
+            TOTP authenticator secrets are never written to browser storage,
+            device fingerprinting is never used, and Priority 2 financial
+            records stay excluded from diagnostics and knowledge graphs.
+          </p>
+        </div>
+
+        {/* Secondary diagnostics tucked cleanly behind disclosure */}
+        <div className="pt-4">
+          <button
+            type="button"
+            aria-expanded={diagOpen}
+            onClick={() => setDiagOpen((prev) => !prev)}
+            className="flex w-full items-center justify-between text-left font-medium text-muted-foreground transition hover:text-foreground"
+          >
+            <span>System details</span>
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 transition-transform",
+                diagOpen && "rotate-180",
+              )}
+            />
+          </button>
+
+          {diagOpen && (
+            <div className="mt-3 space-y-2 border-l border-glass-border pl-3">
+              <div className="flex justify-between gap-4">
+                <span className="text-muted-foreground">Schema version</span>
+                <span className="text-foreground">
+                  v{diagnostics.schemaVersion}
+                </span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-muted-foreground">Storage engine</span>
+                <span className="text-foreground">
+                  {storageEngine === "indexeddb"
+                    ? partition?.kind === "authenticated"
+                      ? "IndexedDB (account)"
+                      : "IndexedDB (local)"
+                    : "LocalStorage fallback"}
+                </span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-muted-foreground">Total local size</span>
+                <span className="text-foreground">
+                  ~{diagnostics.totalKb} KB
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

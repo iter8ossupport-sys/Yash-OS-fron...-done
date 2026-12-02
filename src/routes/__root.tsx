@@ -14,6 +14,8 @@ import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
 import { reportClientError } from "@/lib/error-reporting";
 import { OSProvider } from "@/lib/os/store";
+import { AuthSyncProvider } from "@/lib/os/cloud";
+import { OSAuthGate } from "@/components/os/auth";
 import { AppShell } from "@/components/os/AppShell";
 
 function NotFoundComponent() {
@@ -134,10 +136,14 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <OSProvider>
-        <AppShell>
-          <Outlet />
-        </AppShell>
-        <Toaster position="top-center" theme="system" />
+        <AuthSyncProvider>
+          <OSAuthGate>
+            <AppShell>
+              <Outlet />
+            </AppShell>
+          </OSAuthGate>
+          <Toaster position="top-center" theme="system" />
+        </AuthSyncProvider>
       </OSProvider>
     </QueryClientProvider>
   );

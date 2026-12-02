@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Check, Trash2, User, X } from "lucide-react";
+import { Camera, Check, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { processAvatarFile, validateAvatarFile } from "@/lib/os/avatar";
 import { applyProfileUpdate, selectProfileSettings } from "@/lib/os/settings";
@@ -38,11 +38,11 @@ export function ProfileSettings() {
       setIsProcessing(true);
       const dataUrl = await processAvatarFile(file, 256);
       setPreviewAvatar(dataUrl);
-      toast.info("Image preview ready. Click 'Save Photo' to apply.");
+      toast.info("Preview ready. Save photo to apply.");
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Failed to process image";
-      toast.error(msg);
+      toast.error(
+        err instanceof Error ? err.message : "Failed to process image",
+      );
     } finally {
       setIsProcessing(false);
       e.target.value = "";
@@ -62,11 +62,6 @@ export function ProfileSettings() {
       setPreviewAvatar(null);
       toast.success("Profile photo saved");
     }
-  };
-
-  const handleCancelPreview = () => {
-    setPreviewAvatar(null);
-    toast.info("Profile photo preview discarded");
   };
 
   const handleRemoveAvatar = () => {
@@ -97,32 +92,30 @@ export function ProfileSettings() {
   const isNameDirty = nameInput.trim() !== profile.userName;
 
   return (
-    <div className="space-y-6">
+    <div>
       <SettingsSectionHeader
         title="Profile & Identity"
-        description="Manage your founder display name and circular profile photo across Yash OS."
-        icon={User}
+        description="Your display name and photo across Yash OS."
       />
 
-      <div className="flex flex-col gap-5 rounded-2xl border border-glass-border/60 bg-secondary/20 p-5 sm:flex-row sm:items-center">
-        <div className="relative flex shrink-0 justify-center">
-          <ProfileAvatar
-            src={previewAvatar || profile.userAvatar}
-            name={profile.userName}
-            size="xl"
-            className={previewAvatar ? "ring-2 ring-primary" : undefined}
-          />
-        </div>
-
-        <div className="flex-1 space-y-3">
-          <div>
-            <div className="text-sm font-semibold text-foreground">
-              Profile Photo
+      <div className="divide-y divide-glass-border/50">
+        {/* Profile Photo Row */}
+        <div className="flex flex-col gap-4 pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <ProfileAvatar
+              src={previewAvatar || profile.userAvatar}
+              name={profile.userName}
+              size="xl"
+              className={previewAvatar ? "ring-2 ring-primary" : undefined}
+            />
+            <div>
+              <div className="text-sm font-medium text-foreground">
+                Profile photo
+              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                PNG, JPG, WebP, SVG, or GIF up to 5 MB.
+              </p>
             </div>
-            <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
-              Displayed in the top bar and review print views. Accepts PNG, JPG,
-              WebP, SVG, or GIF up to 5 MB and crops locally to 256×256.
-            </p>
           </div>
 
           <input
@@ -147,9 +140,9 @@ export function ProfileSettings() {
                   Save Photo
                 </Button>
                 <Button
-                  variant="glass"
+                  variant="ghost"
                   size="sm"
-                  onClick={handleCancelPreview}
+                  onClick={() => setPreviewAvatar(null)}
                   disabled={isProcessing}
                 >
                   <X className="h-4 w-4" />
@@ -175,49 +168,45 @@ export function ProfileSettings() {
                     disabled={isProcessing}
                   >
                     <Trash2 className="h-4 w-4" />
-                    Remove Photo
+                    Remove
                   </Button>
                 )}
               </>
             )}
           </div>
         </div>
-      </div>
 
-      <form noValidate onSubmit={handleSaveName} className="space-y-3">
-        <Label htmlFor="settings-user-name">Display Name</Label>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Input
-            id="settings-user-name"
-            value={nameInput}
-            onChange={(e) => {
-              setNameInput(e.target.value);
-              if (nameError) setNameError(null);
-            }}
-            placeholder="e.g. Yash"
-            maxLength={80}
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={!isNameDirty && !nameError}
-            className="shrink-0"
-          >
-            Save Name
-          </Button>
-        </div>
-        {nameError ? (
-          <p role="alert" className="text-xs text-destructive">
-            {nameError}
-          </p>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            Shown in the Home greeting, avatar initials fallback, and exported
-            review headers. Personal identity stays separate from the Yash OS
-            brand.
-          </p>
-        )}
-      </form>
+        {/* Display Name Row */}
+        <form noValidate onSubmit={handleSaveName} className="space-y-3 pt-6">
+          <Label htmlFor="settings-user-name">Display Name</Label>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Input
+              id="settings-user-name"
+              value={nameInput}
+              onChange={(e) => {
+                setNameInput(e.target.value);
+                if (nameError) setNameError(null);
+              }}
+              placeholder="e.g. Yash"
+              maxLength={80}
+              className="sm:max-w-sm"
+            />
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={!isNameDirty && !nameError}
+              className="shrink-0"
+            >
+              Save Name
+            </Button>
+          </div>
+          {nameError && (
+            <p role="alert" className="text-xs text-destructive">
+              {nameError}
+            </p>
+          )}
+        </form>
+      </div>
     </div>
   );
 }

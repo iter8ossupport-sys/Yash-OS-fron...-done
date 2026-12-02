@@ -262,7 +262,14 @@ export function validateBackupJson(rawText: string): SettingsValidationResult<{
     };
   }
 
-  const record = parsed as Record<string, unknown>;
+  const rawRecord = parsed as Record<string, unknown>;
+  const record =
+    rawRecord["format"] === "yash-os-verified-backup-v1" &&
+    rawRecord["payload"] &&
+    typeof rawRecord["payload"] === "object" &&
+    !Array.isArray(rawRecord["payload"])
+      ? (rawRecord["payload"] as Record<string, unknown>)
+      : rawRecord;
   const hasPriorities = Array.isArray(record["priorities"]);
   const hasFoundation =
     Boolean(record["foundation"]) &&

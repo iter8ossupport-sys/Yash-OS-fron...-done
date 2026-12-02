@@ -5,6 +5,9 @@ build
 .nitro
 .wrangler
 .tanstack
+.vercel
+supabase/.temp
+supabase/.branches
 src/routeTree.gen.ts
 package-lock.json
 

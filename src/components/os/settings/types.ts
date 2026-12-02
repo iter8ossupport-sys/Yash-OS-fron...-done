@@ -1,85 +1,93 @@
 import {
   Bell,
-  CalendarClock,
-  Compass,
   HardDrive,
+  KeyRound,
   Palette,
   ShieldCheck,
+  SlidersHorizontal,
   User,
   type LucideIcon,
 } from "lucide-react";
 
 export type SettingsCategory =
   | "profile"
+  | "security"
   | "appearance"
   | "workspace"
-  | "daily"
   | "notifications"
   | "data"
   | "system";
 
+export type SettingsGroupId = "account" | "preferences" | "data_system";
+
+export interface SettingsGroupMeta {
+  id: SettingsGroupId;
+  label: string;
+}
+
+export const SETTINGS_GROUPS: readonly SettingsGroupMeta[] = [
+  { id: "account", label: "Account" },
+  { id: "preferences", label: "Preferences" },
+  { id: "data_system", label: "Data & System" },
+];
+
 export interface SettingsCategoryMeta {
   id: SettingsCategory;
+  group: SettingsGroupId;
   label: string;
   description: string;
-  shortDesc: string;
   icon: LucideIcon;
 }
 
 export const SETTINGS_CATEGORIES: SettingsCategoryMeta[] = [
   {
     id: "profile",
+    group: "account",
     label: "Profile & Identity",
-    description:
-      "Manage your personal founder name and circular profile photo.",
-    shortDesc: "Name and profile photo",
+    description: "Manage your display name and profile photo.",
     icon: User,
   },
   {
+    id: "security",
+    group: "account",
+    label: "Security & Access",
+    description: "Credentials, authenticator, active sessions, and sign-out.",
+    icon: KeyRound,
+  },
+  {
     id: "appearance",
+    group: "preferences",
     label: "Appearance",
-    description:
-      "Select between Blue dark theme, White light theme, or OS default.",
-    shortDesc: "Blue, white and system themes",
+    description: "Choose how Yash OS looks across your devices.",
     icon: Palette,
   },
   {
     id: "workspace",
-    label: "Workspace Preferences",
+    group: "preferences",
+    label: "Workspace & Daily",
     description:
-      "Configure strategic workspace narrative and default review landing view.",
-    shortDesc: "Foundation and review defaults",
-    icon: Compass,
-  },
-  {
-    id: "daily",
-    label: "Daily Preferences",
-    description:
-      "Configure time zone, week start day, default day hours, timer, and daily constraints.",
-    shortDesc: "Schedule, hours and daily loop",
-    icon: CalendarClock,
+      "Operating schedule, execution timer, and strategic direction.",
+    icon: SlidersHorizontal,
   },
   {
     id: "notifications",
+    group: "preferences",
     label: "Notifications",
-    description: "Status of notification and reminder support in Yash OS.",
-    shortDesc: "Reminder support status",
+    description: "Reminder and alert support status.",
     icon: Bell,
   },
   {
     id: "data",
+    group: "data_system",
     label: "Data & Storage",
-    description:
-      "Inspect local browser storage, export backups, validate restores, or reset data.",
-    shortDesc: "Storage status, backup and restore",
+    description: "Cloud sync, local workspace import, and backups.",
     icon: HardDrive,
   },
   {
     id: "system",
+    group: "data_system",
     label: "System & Privacy",
-    description:
-      "Application version, active schema diagnostics, and client-side privacy boundaries.",
-    shortDesc: "Version, schema and boundaries",
+    description: "Application version and privacy boundaries.",
     icon: ShieldCheck,
   },
 ];

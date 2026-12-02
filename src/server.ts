@@ -6,8 +6,8 @@ import { renderErrorPage } from "./lib/error-page";
 type ServerEntry = {
   fetch: (
     request: Request,
-    env: unknown,
-    ctx: unknown,
+    env?: unknown,
+    ctx?: unknown,
   ) => Promise<Response> | Response;
 };
 
@@ -15,12 +15,13 @@ let serverEntryPromise: Promise<ServerEntry> | undefined;
 
 async function getServerEntry(): Promise<ServerEntry> {
   if (!serverEntryPromise) {
-    serverEntryPromise = (
-      import(
-        /* @vite-ignore */ "@tanstack/react-start/server-entry" as string
-      ) as Promise<{ default?: ServerEntry } | ServerEntry>
-    ).then((m) =>
-      "default" in m && m.default ? m.default : (m as ServerEntry),
+    serverEntryPromise = import("@tanstack/react-start/server-entry").then(
+      (m) => {
+        const mod = m as unknown as { default?: ServerEntry } | ServerEntry;
+        return "default" in mod && mod.default
+          ? mod.default
+          : (mod as ServerEntry);
+      },
     );
   }
   return serverEntryPromise;
@@ -62,6 +63,12 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const url = new URL(request.url);
+      if (url.pathname === "/api/ai/recommendation") {
+        const { handleAiRecommendationRequest } =
+          await import("@/lib/ai/server/handleRecommendationRequest");
+        return await handleAiRecommendationRequest(request, env);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

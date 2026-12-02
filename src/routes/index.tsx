@@ -20,6 +20,7 @@ import {
   Progress,
   priorityTone,
 } from "@/components/os/ui";
+import { AiRecommendationCard } from "@/components/os/AiRecommendationCard";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -288,6 +289,8 @@ function HomePage() {
           </div>
         )}
       </Glass>
+
+      <AiRecommendationCard />
     </div>
   );
 }

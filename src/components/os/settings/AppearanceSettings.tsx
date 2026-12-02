@@ -1,4 +1,4 @@
-import { Monitor, Moon, Palette, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -7,31 +7,30 @@ import {
 } from "@/lib/os/settings";
 import { useOS } from "@/lib/os/store";
 import type { Theme } from "@/lib/os/types";
-import { Label } from "@/components/os/ui";
 import { SettingsSectionHeader } from "./SettingsSectionHeader";
 
 const THEME_OPTIONS: ReadonlyArray<{
   value: Theme;
   label: string;
-  summary: string;
+  description: string;
   icon: typeof Moon;
 }> = [
   {
     value: "dark",
-    label: "Blue Theme (Dark)",
-    summary: "Deep navy surfaces with crisp cyan and blue highlights.",
+    label: "Blue (Dark)",
+    description: "Dark navy theme",
     icon: Moon,
   },
   {
     value: "light",
-    label: "White Theme (Light)",
-    summary: "High-clarity daylight surfaces with soft contrast borders.",
+    label: "White (Light)",
+    description: "High-clarity daylight theme",
     icon: Sun,
   },
   {
     value: "system",
-    label: "System Default",
-    summary: "Follows your operating system light or dark appearance setting.",
+    label: "System",
+    description: "Match your device setting",
     icon: Monitor,
   },
 ];
@@ -47,57 +46,53 @@ export function AppearanceSettings() {
     });
     const label =
       THEME_OPTIONS.find((o) => o.value === nextTheme)?.label ?? nextTheme;
-    toast.success(`Appearance updated: ${label}`);
+    toast.success(`Theme set to ${label}`);
   };
 
   return (
-    <div className="space-y-6">
+    <div>
       <SettingsSectionHeader
         title="Appearance"
-        description="Choose between the Blue dark theme, White light theme, or automatic OS preference."
-        icon={Palette}
+        description="Choose how Yash OS looks across desktop and mobile."
       />
 
-      <div className="space-y-3">
-        <Label>Interface Theme</Label>
-        <div
-          role="radiogroup"
-          aria-label="Interface Theme"
-          className="grid gap-3 sm:grid-cols-3"
-        >
-          {THEME_OPTIONS.map((opt) => {
-            const Icon = opt.icon;
-            const active = theme === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => handleSelectTheme(opt.value)}
-                className={cn(
-                  "flex flex-col items-start rounded-2xl border p-4 text-left transition-colors",
-                  active
-                    ? "border-primary bg-primary/10 text-foreground"
-                    : "border-glass-border bg-secondary/30 text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
-                )}
-              >
-                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <Icon
-                    className={cn(
-                      "h-4 w-4",
-                      active ? "text-primary" : "text-muted-foreground",
-                    )}
-                  />
-                  <span>{opt.label}</span>
-                </div>
-                <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
-                  {opt.summary}
-                </p>
-              </button>
-            );
-          })}
-        </div>
+      <div
+        role="radiogroup"
+        aria-label="Interface Theme"
+        className="grid gap-3 sm:grid-cols-3"
+      >
+        {THEME_OPTIONS.map((opt) => {
+          const Icon = opt.icon;
+          const active = theme === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => handleSelectTheme(opt.value)}
+              className={cn(
+                "flex flex-col items-start rounded-xl border px-4 py-3.5 text-left transition-colors",
+                active
+                  ? "border-primary bg-primary/10 text-foreground"
+                  : "border-glass-border bg-secondary/20 text-muted-foreground hover:bg-secondary/40 hover:text-foreground",
+              )}
+            >
+              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <Icon
+                  className={cn(
+                    "h-4 w-4",
+                    active ? "text-primary" : "text-muted-foreground",
+                  )}
+                />
+                <span>{opt.label}</span>
+              </div>
+              <span className="mt-1 text-xs text-muted-foreground">
+                {opt.description}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

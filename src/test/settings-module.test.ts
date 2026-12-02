@@ -32,15 +32,15 @@ import {
 import { getISOWeekRange } from "@/lib/os/reviews/analytics";
 
 describe("Settings Module Information Architecture & Domain Service", () => {
-  it("defines the 7 approved settings categories with complete metadata", () => {
+  it("defines the 7 streamlined settings categories grouped under Account, Preferences, and Data & System", () => {
     expect(SETTINGS_CATEGORIES).toHaveLength(7);
 
     const ids = SETTINGS_CATEGORIES.map((c) => c.id);
     const expectedCategories: SettingsCategory[] = [
       "profile",
+      "security",
       "appearance",
       "workspace",
-      "daily",
       "notifications",
       "data",
       "system",
@@ -50,9 +50,9 @@ describe("Settings Module Information Architecture & Domain Service", () => {
 
     for (const cat of SETTINGS_CATEGORIES) {
       expect(cat.id).toBeDefined();
+      expect(cat.group).toBeDefined();
       expect(cat.label.length).toBeGreaterThan(0);
       expect(cat.description.length).toBeGreaterThan(0);
-      expect(cat.shortDesc.length).toBeGreaterThan(0);
       expect(cat.icon).toBeDefined();
     }
   });

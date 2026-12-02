@@ -1,15 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button, Glass, PageHeader } from "@/components/os/ui";
+import { Button, Glass } from "@/components/os/ui";
 import {
   SETTINGS_CATEGORIES,
+  SETTINGS_GROUPS,
   type SettingsCategory,
 } from "@/components/os/settings/types";
 import { ProfileSettings } from "@/components/os/settings/ProfileSettings";
+import { SecurityAccessSettings } from "@/components/os/settings/SecurityAccessSettings";
 import { AppearanceSettings } from "@/components/os/settings/AppearanceSettings";
-import { WorkspaceSettings } from "@/components/os/settings/WorkspaceSettings";
-import { DailyPreferencesSettings } from "@/components/os/settings/DailyPreferencesSettings";
+import { WorkspaceDailySettings } from "@/components/os/settings/WorkspaceDailySettings";
 import { NotificationSettings } from "@/components/os/settings/NotificationSettings";
 import { DataStorageSettings } from "@/components/os/settings/DataStorageSettings";
 import { SystemPrivacySettings } from "@/components/os/settings/SystemPrivacySettings";
@@ -20,9 +21,9 @@ type SettingsSearch = {
 
 const VALID_CATEGORIES: readonly SettingsCategory[] = [
   "profile",
+  "security",
   "appearance",
   "workspace",
-  "daily",
   "notifications",
   "data",
   "system",
@@ -30,7 +31,7 @@ const VALID_CATEGORIES: readonly SettingsCategory[] = [
 
 function normalizeSectionParam(raw: unknown): SettingsCategory | undefined {
   if (typeof raw !== "string") return undefined;
-  if (raw === "navigation") return "daily";
+  if (raw === "daily" || raw === "navigation") return "workspace";
   if (raw === "privacy") return "system";
   return VALID_CATEGORIES.includes(raw as SettingsCategory)
     ? (raw as SettingsCategory)
@@ -47,12 +48,12 @@ export const Route = createFileRoute("/settings")({
       {
         name: "description",
         content:
-          "Configure Profile, Appearance, Workspace, Daily Preferences, Notifications, Data & Storage, and System & Privacy.",
+          "Manage account, security, preferences, data synchronization, and privacy.",
       },
       { property: "og:title", content: "Settings — Yash OS" },
       {
         property: "og:description",
-        content: "Configure your Founder Operating System.",
+        content: "Manage your Yash OS settings.",
       },
     ],
   }),
@@ -63,12 +64,12 @@ function renderSection(category: SettingsCategory) {
   switch (category) {
     case "profile":
       return <ProfileSettings />;
+    case "security":
+      return <SecurityAccessSettings />;
     case "appearance":
       return <AppearanceSettings />;
     case "workspace":
-      return <WorkspaceSettings />;
-    case "daily":
-      return <DailyPreferencesSettings />;
+      return <WorkspaceDailySettings />;
     case "notifications":
       return <NotificationSettings />;
     case "data":
@@ -105,115 +106,96 @@ function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Mobile Back Navigation Header */}
+    <div className="space-y-5 pb-12">
+      {/* Mobile Back Navigation */}
       {isMobileSectionOpen && (
         <div className="md:hidden">
           <Button
             variant="ghost"
             size="sm"
             onClick={handleBackToMobileList}
-            className="-ml-2 mb-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            className="-ml-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4" />
-            All Settings Categories
+            All Settings
           </Button>
         </div>
       )}
 
-      {/* Main Page Header */}
+      {/* Minimal Page Title */}
       <div className={cn(isMobileSectionOpen && "hidden md:block")}>
-        <PageHeader
-          eyebrow="System"
-          title="Settings"
-          subtitle="Manage your personal identity, appearance, workspace defaults, daily preferences, and storage."
-        />
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          Settings
+        </h1>
       </div>
 
-      {/* Two-Panel Layout on Desktop, Drill-down on Mobile */}
+      {/* Desktop Two-Column / Mobile Drill-down */}
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
-        {/* Left Navigation Panel (Category List) */}
+        {/* Compact Secondary Navigation */}
         <div
           className={cn(
-            "w-full md:w-72 md:shrink-0",
+            "w-full md:w-60 md:shrink-0",
             isMobileSectionOpen ? "hidden md:block" : "block",
           )}
         >
-          <Glass className="p-3 md:sticky md:top-24 md:p-4">
-            <div className="mb-2.5 px-3 pt-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Settings Sections
-              </span>
-            </div>
-
-            <nav aria-label="Settings Categories" className="space-y-1">
-              {SETTINGS_CATEGORIES.map((cat) => {
-                const Icon = cat.icon;
-                const isActive = activeCategory === cat.id;
-
+          <Glass className="p-3 md:sticky md:top-24">
+            <nav aria-label="Settings Categories" className="space-y-4">
+              {SETTINGS_GROUPS.map((group) => {
+                const items = SETTINGS_CATEGORIES.filter(
+                  (c) => c.group === group.id,
+                );
                 return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={() => handleSelectCategory(cat.id)}
-                    className={cn(
-                      "flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-all duration-150",
-                      isActive
-                        ? "bg-gradient-primary text-primary-foreground font-semibold shadow-sm"
-                        : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
-                    )}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={cn(
-                          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border",
-                          isActive
-                            ? "border-white/20 bg-white/10 text-primary-foreground"
-                            : "border-glass-border/40 bg-secondary/40 text-muted-foreground",
-                        )}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <span className="block truncate text-sm leading-tight">
-                          {cat.label}
-                        </span>
-                        <span
+                  <div key={group.id} className="space-y-0.5">
+                    <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {group.label}
+                    </div>
+                    {items.map((cat) => {
+                      const Icon = cat.icon;
+                      const isActive = activeCategory === cat.id;
+
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          aria-current={isActive ? "page" : undefined}
+                          onClick={() => handleSelectCategory(cat.id)}
                           className={cn(
-                            "block truncate text-[11px]",
+                            "flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-colors",
                             isActive
-                              ? "text-primary-foreground/80"
-                              : "text-muted-foreground/75",
+                              ? "bg-primary/15 font-medium text-foreground"
+                              : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
                           )}
                         >
-                          {cat.shortDesc}
-                        </span>
-                      </div>
-                    </div>
-                    <ChevronRight
-                      className={cn(
-                        "h-4 w-4 shrink-0 transition-transform",
-                        isActive
-                          ? "text-primary-foreground"
-                          : "text-muted-foreground/50 md:hidden",
-                      )}
-                    />
-                  </button>
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <Icon
+                              className={cn(
+                                "h-4 w-4 shrink-0",
+                                isActive
+                                  ? "text-primary"
+                                  : "text-muted-foreground",
+                              )}
+                            />
+                            <span className="truncate">{cat.label}</span>
+                          </span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 md:hidden" />
+                        </button>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </nav>
           </Glass>
         </div>
 
-        {/* Right Content Panel (Active Section) */}
+        {/* Single Clean Content Surface */}
         <div
           className={cn(
-            "flex-1 min-w-0",
+            "min-w-0 flex-1",
             isMobileSectionOpen ? "block" : "hidden md:block",
           )}
         >
-          <Glass className="p-6 md:p-8">{renderSection(activeCategory)}</Glass>
+          <Glass className="p-5 sm:p-7">{renderSection(activeCategory)}</Glass>
         </div>
       </div>
     </div>
